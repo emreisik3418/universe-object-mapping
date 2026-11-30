@@ -40,7 +40,10 @@ Yeni bir oturuma başlarken önce bunu oku. Kullanıcıyla Türkçe konuş.
   Güncelleme: Build → Build Artifacts → bo-dist → Rebuild.
 - C#: Release | x86 → Rebuild → `bin\x86\Release\*` → `...\unv\` (xcopy). CrystalDecisions GAC'tan gelir, kopyalanmaz.
 - `run_scheduled.bat`: UNX → UNV → UNV kodu ≠ 0 ise 10 dk sonra `retry` → 30 günden eski loglar silinir;
-  tüm çıktı `logs\scheduled_*.log`. Görev Zamanlayıcı: "yalnızca oturum açıkken" (Designer COM etkileşimli oturum ister),
+  tüm çıktı `logs\scheduled_*.log`.
+- **Bat'ta `PATH` şart:** `set PATH=%BO%\win64_x64;%BO%\win64_x64\sapjvm\bin;%PATH%`. Yoksa IntelliJ'de çalışan UNX
+  okuma bat/launcher'da `csLIB <- UnsatisfiedLinkError ...\cs_jni` ve yüzlerce `Specified RDBMS is invalid : Oracle 11
+  <- CSError: Session ID was not specified` verir (cs_jni.dll'in bağımlı DLL'leri java.library.path'ten değil PATH'ten aranır). Görev Zamanlayıcı: "yalnızca oturum açıkken" (Designer COM etkileşimli oturum ister),
   "zaten çalışıyorsa yeni örnek başlatma", 8 saat sınırı. Bat dosyaları ASCII + CRLF (Türkçe karakter cmd'de bozuluyor).
 
 ## SL SDK kalıpları (doğrulanmış)

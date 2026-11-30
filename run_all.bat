@@ -12,6 +12,9 @@ rem ===========================================================================
 setlocal
 
 set BO=C:\Program Files (x86)\SAP BusinessObjects\SAP BusinessObjects Enterprise XI 4.0
+rem BO native DLL'leri (cs_jni.dll ve bagimliliklari) Windows tarafindan PATH'te aranir;
+rem yoksa Connection Server acilmaz: "csLIB <- UnsatisfiedLinkError", "Specified RDBMS is invalid".
+set PATH=%BO%\win64_x64;%BO%\win64_x64\sapjvm\bin;%PATH%
 set APP=C:\batchs\BusinessObjects\UNIVERSEOBJECTMAPPING
 set CFG=%APP%\config\credentials.json
 
