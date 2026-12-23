@@ -16,7 +16,8 @@ namespace UnvObjectMapping.App
     /// SADECE OKUR (universe Designer'da açılır, kaydedilmez). DB'ye yazmaz.
     ///
     /// - Ortam: credentials.json'da tek ortam varsa o; birden fazlaysa --env HOST:6400 zorunlu.
-    /// - --folder AKBANK\ALT : sadece bu klasör ve altı ("Universes" kökü hariç, / veya \ olur)
+    /// - --folder AKBANK\ALT : sadece bu klasör ve altı ("Universes" kökü hariç, / veya \ olur). Önce kökten aranır;
+    ///                        bulunamazsa klasör adı / yol parçası ağacın herhangi bir yerinde (UNX_ODS -> AKBANK\UNX_ODS)
     /// - --universe metin    : sadece adında bu metin geçenler
     /// - --joins             : her context'teki join'leri de yaz (yoksa her context tek satır: ContextCsv.Header)
     /// - Designer donarsa (UniverseTimeout) sonlandırılır; her hatadan sonra ve her RestartEvery universe'te yeniden başlatılır.
@@ -95,7 +96,14 @@ namespace UnvObjectMapping.App
                     return UnvCatalog.ListUnv(session.InfoStore);
                 }   // <- Logoff; Designer kendi oturumunu açar
             });
-            List<UniverseInfo> universes = all.Where(u => InScope(u, folder, nameFilter)).ToList();
+            List<UniverseInfo> universes = all.Where(u => InScope(u, folder, nameFilter, false)).ToList();
+            if (universes.Count == 0 && folder != null)
+            {
+                universes = all.Where(u => InScope(u, folder, nameFilter, true)).ToList();
+                if (universes.Count > 0)
+                    log.Info("Klasör kökten bulunamadı, ağacın her yerinde arandı. Eşleşen klasörler: " +
+                             string.Join(", ", universes.Select(u => u.FolderPath).Distinct(StringComparer.OrdinalIgnoreCase).Take(20)));
+            }
             log.Info("[" + cms + "] UNV: " + all.Count + ", kapsamdaki: " + universes.Count);
             if (universes.Count == 0)
             {
@@ -225,14 +233,27 @@ namespace UnvObjectMapping.App
             return parts.Count == 0 ? null : string.Join("\\", parts);
         }
 
-        internal static bool InScope(UniverseInfo u, string folder, string nameFilter)
+        /// <summary>
+        /// anywhere=false: klasör kökten (AKBANK\ALT ve altı); true: klasör parçaları universe'ün klasör yolunun
+        /// herhangi bir yerinde ardışık geçer (alt klasörler dahil). Büyük/küçük harf duyarsız.
+        /// </summary>
+        internal static bool InScope(UniverseInfo u, string folder, string nameFilter, bool anywhere)
         {
             if (folder != null)
             {
-                string f = u.FolderPath ?? "";
-                if (!string.Equals(f, folder, StringComparison.OrdinalIgnoreCase) &&
-                    !f.StartsWith(folder + "\\", StringComparison.OrdinalIgnoreCase))
-                    return false;
+                string[] segs = folder.Split('\\');
+                string[] parts = (u.FolderPath ?? "").Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries)
+                                                   .Select(p => p.Trim()).ToArray();
+                int last = anywhere ? parts.Length - segs.Length : 0;
+                bool found = false;
+                for (int start = 0; !found && start <= last; start++)
+                {
+                    bool ok = start + segs.Length <= parts.Length;
+                    for (int k = 0; ok && k < segs.Length; k++)
+                        ok = string.Equals(parts[start + k], segs[k], StringComparison.OrdinalIgnoreCase);
+                    found = ok;
+                }
+                if (!found) return false;
             }
             if (!string.IsNullOrEmpty(nameFilter) &&
                 u.Name.IndexOf(nameFilter, StringComparison.CurrentCultureIgnoreCase) < 0)
