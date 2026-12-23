@@ -35,13 +35,13 @@ namespace UnvObjectMapping.App
     internal static class UniverseBatchReader
     {
         public const string AuthType = "secEnterprise";
-        private const int RestartEvery = 50;
+        internal const int RestartEvery = 50;
         private const int MaxConsecutiveDbErrors = 5;
 
         // Logon (CMS veya Designer) başarısız olursa: ör. "580 Concurrent Access Licenses are in use"
         private const int LogonAttempts = 4;
         private static readonly TimeSpan LogonRetryWait = TimeSpan.FromMinutes(2);
-        private static readonly TimeSpan UniverseTimeout = TimeSpan.FromMinutes(10);
+        internal static readonly TimeSpan UniverseTimeout = TimeSpan.FromMinutes(10);
 
         public delegate WriteCount Persist(UniverseInfo u, List<UniverseObject> objects, List<UniverseTable> tablesOrNull);
 
@@ -176,7 +176,7 @@ namespace UnvObjectMapping.App
             }
         }
 
-        private static DesignerHost StartDesigner(Credential credential, string cms, RunLog log)
+        internal static DesignerHost StartDesigner(Credential credential, string cms, RunLog log)
         {
             DesignerHost d = DesignerHost.Start();
             try
@@ -192,7 +192,7 @@ namespace UnvObjectMapping.App
         }
 
         /// <summary>Designer kapatılırken oluşabilecek her hatayı yutar; kapatma hatası asla akışı durdurmaz.</summary>
-        private static void SafeDispose(DesignerHost designer, RunLog log)
+        internal static void SafeDispose(DesignerHost designer, RunLog log)
         {
             if (designer == null) return;
             try { designer.Dispose(); }

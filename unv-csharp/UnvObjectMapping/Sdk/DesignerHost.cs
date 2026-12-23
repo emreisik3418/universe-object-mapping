@@ -127,6 +127,76 @@ namespace UnvObjectMapping.Sdk
         }
 
         /// <summary>
+        /// Universe'ü CMS'ten açar, context'leri ve her context'teki join'leri okur, kapatır. SADECE OKUR, kaydetmez.
+        /// Designer'da context = içine alınmış join listesi; bu join'ler "INCLUDED" yazılır.
+        /// Context yoksa / boşsa açıklama satırı (Note) döner.
+        /// </summary>
+        public List<ContextJoin> ReadContexts(UniverseInfo universe)
+        {
+            dynamic universes = null;
+            dynamic unv = null;
+            try
+            {
+                universes = app.Universes;
+                unv = universes.OpenFromEnterprise(universe.FolderPath, universe.Name);
+
+                var rows = new List<ContextJoin>();
+                dynamic contexts = unv.Contexts;
+                int contextCount = (object)contexts == null ? 0 : TryInt(() => contexts.Count) ?? 0;
+                if (contextCount == 0)
+                {
+                    dynamic u = unv;
+                    int? joinCount = TryInt(() => u.Joins.Count);
+                    rows.Add(new ContextJoin { Note = "context yok (" + (joinCount.HasValue ? joinCount.Value.ToString() : "?") + " join)" });
+                    Release((object)contexts);
+                    return rows;
+                }
+
+                foreach (dynamic ctx in contexts)
+                {
+                    dynamic c = ctx;
+                    string name = TryString(() => c.Name);
+                    string desc = TryString(() => c.Description);
+                    int before = rows.Count;
+
+                    dynamic joins = null;
+                    try { joins = c.Joins; } catch { /* yoksay */ }
+                    if ((object)joins != null)
+                    {
+                        foreach (dynamic j in joins)
+                        {
+                            dynamic jn = j;
+                            rows.Add(new ContextJoin
+                            {
+                                Context = name,
+                                Description = desc,
+                                State = "INCLUDED",
+                                Expression = TryString(() => jn.Expression),
+                                Cardinality = TryString(() => jn.Cardinality)
+                            });
+                            Release((object)j);
+                        }
+                        Release((object)joins);
+                    }
+                    if (rows.Count == before)
+                        rows.Add(new ContextJoin { Context = name, Description = desc, Note = "join yok" });
+                    Release((object)ctx);
+                }
+                Release((object)contexts);
+                return rows;
+            }
+            finally
+            {
+                if ((object)unv != null)
+                {
+                    try { unv.Close(); } catch (Exception ex) { Console.WriteLine("[UYARI] Universe kapatılamadı: " + ex.Message); }
+                    Release((object)unv);
+                }
+                Release((object)universes);
+            }
+        }
+
+        /// <summary>
         /// Java/UNX ile aynı kurallar: derived -> "Derived.&lt;ad&gt;" + SQL, alias -> asıl tablo, fiziksel -> adı.
         /// (Alias'ın kendi satırı "Alias.&lt;ad&gt;" çağıran yerde ayrıca eklenir.)
         /// </summary>

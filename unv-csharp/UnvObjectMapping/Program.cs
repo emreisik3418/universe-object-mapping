@@ -22,7 +22,9 @@ namespace UnvObjectMapping
             "  UnvObjectMapping run <credentials.json>      <- ana çalıştırma (tüm ortamlar, tüm UNV'ler)\n" +
             "  UnvObjectMapping purge <credentials.json>    <- TEK SEFERLİK: OM ve TM tablolarındaki TÜM satırları siler (onay ister)\n" +
             "  UnvObjectMapping retry <credentials.json> [log dosyası]   <- sadece log'da hatalı görünen UNV'leri tekrar okur\n" +
-            "                                            (log verilmezse logs\\ altındaki en yeni unv_*.log)";
+            "                                            (log verilmezse logs\\ altındaki en yeni unv_*.log)\n" +
+            "  UnvObjectMapping contexts <credentials.json> [--env HOST:6400] [--folder AKBANK\\ALT] [--universe metin]\n" +
+            "                                            <- UNV context + join dökümü (CSV, sadece okur, DB'ye yazmaz)";
 
         private const string TestSystem = "DBTEST_UNV";
 
@@ -48,6 +50,8 @@ namespace UnvObjectMapping
                         return DbTest(Need(args, 1, "credentials.json yolu"), args.Length > 2 ? args[2] : null);
                     case "run":
                         return MappingRun.Execute(Need(args, 1, "credentials.json yolu"));
+                    case "contexts":
+                        return ContextRun.Execute(args);
                     case "retry":
                         return RetryRun.Execute(Need(args, 1, "credentials.json yolu"), args.Length > 2 ? args[2] : null);
                     case "dbreport":

@@ -86,7 +86,7 @@ Yeni bir oturuma başlarken önce bunu oku. Kullanıcıyla Türkçe konuş.
 |---|---|
 | `unx-java` `UniverseObjectMappingApp` | UNX obje (OM) + tablo (TM) eşlemesi → `POPR.SDK_METADATA_UNIVERSEOM_JOB` / `..._UNIVERSETM_JOB`; SYSTEM başına delete+insert, sadece `.unx` satırları |
 | `unx-java` `DescriptionUpdateApp` | Bir UNX'in obje açıklamalarını Oracle sorgusundan (OBJECT_PATH, DESCRIPTION) günceller; dry-run / `--apply` / `--diag`, yedek + doğrulama |
-| `unv-csharp` (.NET 4.8 x86, Designer COM `dynamic`) | UNV OM + TM; universe başına yazım, `run` / `retry` / `dbreport` / `purge` |
+| `unv-csharp` (.NET 4.8 x86, Designer COM `dynamic`) | UNV OM + TM; universe başına yazım, `run` / `retry` / `dbreport` / `purge`; `contexts` = context + join CSV dökümü (sadece okur; log öneki `context_unv`, `unv_` değil — retry en yeni `unv_*.log`'u okur; kolonlar bo-workspace `universecontext.ContextRows.HEADER` ile aynı) |
 
 Ayrıntılar: kök `README.md`, `unx-java/README.md`.
 
