@@ -45,7 +45,7 @@ Project → Properties → Debug → *Command line arguments*:
 | `purge C:\...\credentials.json` | **TEK SEFERLİK:** OM ve TM tablolarındaki TÜM satırları (UNX + UNV) siler. Konsolda `SIL` yazılmadan bir şey yapmaz. Sonrasında Java ve C# `run` ile yeniden doldurulur |
 | **`run C:\...\credentials.json`** | **Ana çalıştırma:** tüm ortamlar, tüm UNV'ler → Oracle. Log: `logs\unv_run_*.log`. Çıkış kodu 0/1/2 |
 | `retry C:\...\credentials.json [log]` | Sadece verilen log'da hatalı görünen UNV'leri (`HATA` / `ATLANDI` / `Tablolar okunamadı`) tekrar okur ve DB'de **sadece onların** satırlarını yeniler. Log'da ortam düzeyinde hata varsa (ör. "Designer açılamadı, kalan N UNV atlandı") eksikler DB'den bulunur: log başlangıcından beri yazılmamış her UNV. Log verilmezse `logs\` altındaki en yeni `unv_*.log`. Kendi log'u `logs\unv_retry_*.log` |
-| `contexts C:\...\credentials.json [--env HOST:6400] [--folder AKBANK\ALT] [--universe metin]` | UNV context + join dökümü, **sadece okur, DB'ye yazmaz**: `reports\universe_context_unv_*.csv` (log `logs\context_unv_*.log`). Kolonlar bo-workspace `UniverseContextApp` (UNX) ile aynı; ayrıntı: bo-workspace `bo-tools/universe-context.md` |
+| `contexts C:\...\credentials.json [--env HOST:6400] [--folder AKBANK\ALT] [--universe metin] [--joins]` | UNV context dökümü (her context tek satır: `TUR;UNIVERSE_YOL;UNIVERSE_CUID;CONTEXT;CONTEXT_ACIKLAMA;NOT`; `--joins` ile context'teki join'ler de), **sadece okur, DB'ye yazmaz**: `reports\universe_context_unv_*.csv` (log `logs\context_unv_*.log`). Kolonlar bo-workspace `UniverseContextApp` (UNX) ile aynı; ayrıntı: bo-workspace `bo-tools/universe-context.md` |
 
 ### Neden böyle? (bulunan tuzaklar)
 - **x86 zorunlu:** `CrystalDecisions.Enterprise.*` sadece `GAC_32`'de.

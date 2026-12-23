@@ -23,8 +23,8 @@ namespace UnvObjectMapping
             "  UnvObjectMapping purge <credentials.json>    <- TEK SEFERLİK: OM ve TM tablolarındaki TÜM satırları siler (onay ister)\n" +
             "  UnvObjectMapping retry <credentials.json> [log dosyası]   <- sadece log'da hatalı görünen UNV'leri tekrar okur\n" +
             "                                            (log verilmezse logs\\ altındaki en yeni unv_*.log)\n" +
-            "  UnvObjectMapping contexts <credentials.json> [--env HOST:6400] [--folder AKBANK\\ALT] [--universe metin]\n" +
-            "                                            <- UNV context + join dökümü (CSV, sadece okur, DB'ye yazmaz)";
+            "  UnvObjectMapping contexts <credentials.json> [--env HOST:6400] [--folder AKBANK\\ALT] [--universe metin] [--joins]\n" +
+            "                                            <- UNV context dökümü (CSV, sadece okur, DB'ye yazmaz; --joins ile join'ler de)";
 
         private const string TestSystem = "DBTEST_UNV";
 

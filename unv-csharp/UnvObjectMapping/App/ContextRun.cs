@@ -18,6 +18,7 @@ namespace UnvObjectMapping.App
     /// - Ortam: credentials.json'da tek ortam varsa o; birden fazlaysa --env HOST:6400 zorunlu.
     /// - --folder AKBANK\ALT : sadece bu klasör ve altı ("Universes" kökü hariç, / veya \ olur)
     /// - --universe metin    : sadece adında bu metin geçenler
+    /// - --joins             : her context'teki join'leri de yaz (yoksa her context tek satır: ContextCsv.Header)
     /// - Designer donarsa (UniverseTimeout) sonlandırılır; her hatadan sonra ve her RestartEvery universe'te yeniden başlatılır.
     /// - Çıktı: reports\universe_context_unv_*.csv  (bo-tools UniverseContextApp ile aynı kolonlar)
     /// - Çıkış kodu: 0 = başarılı, 1 = bazı universe'ler okunamadı, 2 = hata.
@@ -25,7 +26,7 @@ namespace UnvObjectMapping.App
     internal static class ContextRun
     {
         public const string Usage =
-            "UnvObjectMapping contexts <credentials.json> [--env HOST:6400] [--folder AKBANK\\ALT] [--universe metin]";
+            "UnvObjectMapping contexts <credentials.json> [--env HOST:6400] [--folder AKBANK\\ALT] [--universe metin] [--joins]";
 
         public static int Execute(string[] args)
         {
@@ -52,11 +53,13 @@ namespace UnvObjectMapping.App
             // args[0] = "contexts"
             var positional = new List<string>();
             string envArg = null, folderArg = null, nameFilter = null;
+            bool joins = false;
             for (int i = 1; i < args.Length; i++)
             {
                 if (Is(args[i], "--env") && i + 1 < args.Length) envArg = args[++i];
                 else if (Is(args[i], "--folder") && i + 1 < args.Length) folderArg = args[++i];
                 else if (Is(args[i], "--universe") && i + 1 < args.Length) nameFilter = args[++i].Trim();
+                else if (Is(args[i], "--joins")) joins = true;
                 else positional.Add(args[i]);
             }
             if (positional.Count != 1)
@@ -70,7 +73,8 @@ namespace UnvObjectMapping.App
 
             log.Info("Başladı (sadece okuma, universe'ler kaydedilmez). Log: " + log.Path);
             log.Info("Kapsam: " + (folder == null ? "tüm Universes ağacı" : folder + " ve altı")
-                     + (string.IsNullOrEmpty(nameFilter) ? "" : ", adında '" + nameFilter + "' geçenler"));
+                     + (string.IsNullOrEmpty(nameFilter) ? "" : ", adında '" + nameFilter + "' geçenler")
+                     + (joins ? ", join'ler dahil" : ", context başına tek satır"));
 
             AppConfig config = AppConfig.Load(positional[0]);
             BoEnvironment env = PickEnvironment(config, envArg);
@@ -126,8 +130,7 @@ namespace UnvObjectMapping.App
                             for (int k = i; k < universes.Count; k++)
                             {
                                 failed++;
-                                lines.Add(ContextCsv.Line("UNV", PathOf(universes[k]), universes[k].Cuid,
-                                    new ContextJoin { Note = "OKUNAMADI: Designer açılamadı" }));
+                                lines.Add(NoteLine(PathOf(universes[k]), universes[k].Cuid, "OKUNAMADI: Designer açılamadı", joins));
                             }
                             break;
                         }
@@ -143,7 +146,10 @@ namespace UnvObjectMapping.App
                         try
                         {
                             List<ContextJoin> rows = designer.ReadContexts(u);
-                            foreach (ContextJoin r in rows) lines.Add(ContextCsv.Line("UNV", path, u.Cuid, r));
+                            if (joins)
+                                foreach (ContextJoin r in rows) lines.Add(ContextCsv.Line("UNV", path, u.Cuid, r));
+                            else
+                                lines.AddRange(ContextOnlyLines(path, u.Cuid, rows));
                             int c = rows.Where(r => r.Context != null).Select(r => r.Context).Distinct().Count();
                             contexts += c;
                             ok++;
@@ -152,8 +158,7 @@ namespace UnvObjectMapping.App
                         catch (Exception ex)
                         {
                             failed++;
-                            lines.Add(ContextCsv.Line("UNV", path, u.Cuid,
-                                new ContextJoin { Note = "OKUNAMADI: " + RunLog.Describe(ex) }));
+                            lines.Add(NoteLine(path, u.Cuid, "OKUNAMADI: " + RunLog.Describe(ex), joins));
                             log.Error(label + " HATA" + (timedOut ? " (zaman aşımı, Designer sonlandırıldı)" : ""), ex);
 
                             // Hatadan sonra Designer'ın durumuna güvenme: kapat, sıradaki universe'te yeniden başlat
@@ -170,12 +175,35 @@ namespace UnvObjectMapping.App
 
             string file = Path.Combine(Environment.CurrentDirectory, "reports",
                 "universe_context_unv_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".csv");
-            ContextCsv.Write(file, lines);
+            ContextCsv.Write(file, joins ? ContextCsv.HeaderJoins : ContextCsv.Header, lines);
             log.Info("Bitti. Universe: " + ok + " okundu, " + failed + " okunamadı; context: " + contexts +
                      "; satır: " + lines.Count);
             log.Info("Rapor: " + file);
             if (ok == 0) return 2;
             return failed == 0 ? 0 : 1;
+        }
+
+        /// <summary>Join satırlarını context başına tek satıra indirir (sıra korunur); context'siz notlar aynen kalır.</summary>
+        internal static List<string> ContextOnlyLines(string path, string cuid, List<ContextJoin> rows)
+        {
+            var result = new List<string>();
+            var seen = new HashSet<string>();
+            foreach (ContextJoin r in rows)
+            {
+                if (r.Context == null)
+                {
+                    result.Add(ContextCsv.ContextLine("UNV", path, cuid, null, null, r.Note));
+                    continue;
+                }
+                if (seen.Add(r.Context)) result.Add(ContextCsv.ContextLine("UNV", path, cuid, r.Context, r.Description, null));
+            }
+            return result;
+        }
+
+        private static string NoteLine(string path, string cuid, string note, bool joins)
+        {
+            return joins ? ContextCsv.Line("UNV", path, cuid, new ContextJoin { Note = note })
+                         : ContextCsv.ContextLine("UNV", path, cuid, null, null, note);
         }
 
         /// <summary>"/Universes/AKBANK/ALT/Ad.unv" (Java dökümündeki UNX yollarıyla aynı biçim).</summary>
